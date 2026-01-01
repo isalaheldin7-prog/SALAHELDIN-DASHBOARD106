@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trading Dashboard – Full</title>
+<style>
+:root{
+  --bg:#f8f9fa; --sidebar:#1e293b; --card:#ffffff;
+  --border:#e2e8f0; --text:#0f172a; --accent:#3b82f6;
+}
+body{
+  margin:0; font-family: system-ui, Arial, sans-serif; background:var(--bg); color:var(--text);
+}
+/* زر القائمة */
+.menu-toggle{
+  position:fixed; top:20px; left:20px; z-index:1001;
+  background:var(--sidebar); color:#fff; border:none;
+  padding:10px 14px; border-radius:8px; font-size:20px;
+  cursor:pointer;
+}
+/* القائمة */
+.sidebar{
+  position:fixed; top:0; left:-60px; width:60px; height:100%;
+  background:var(--sidebar); padding-top:80px; transition:0.3s; z-index:1000;
+}
+.sidebar.open{ left:0; width:200px; }
+.sidebar div{
+  padding:14px; color:#fff; cursor:pointer; text-align:center;
+  border-bottom:1px solid rgba(255,255,255,0.05);
+}
+.sidebar div:hover{ background:var(--accent); }
+/* overlay */
+.overlay{ display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:999;}
+.overlay.active{ display:block; }
+/* المحتوى */
+.content{ padding:100px 20px; max-width:1200px; margin:auto;}
+.section{ display:none; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:24px;}
+.section.active{ display:block;}
+.form-group{ margin-bottom:16px;}
+label{ display:block; margin-bottom:6px; font-size:14px;}
+input, select{ width:100%; padding:10px; border:1px solid var(--border); border-radius:6px; font-size:14px;}
+button.save{ background:var(--accent); color:#fff; border:none; padding:12px 20px; border-radius:8px; cursor:pointer;}
+/* Trade Log */
+#tradeLogWrapper{ overflow-x:auto; }
+#tradeLog{ width:100%; border-collapse:collapse; margin-top:20px;}
+#tradeLog th, #tradeLog td{ border:1px solid var(--border); padding:8px; text-align:center; font-size:12px; white-space:nowrap;}
+#tradeLog th{ background:var(--sidebar); color:#fff;}
+button.delete{ background:red; color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;}
+button.export{ background:green; color:#fff; border:none; padding:8px 12px; border-radius:6px; cursor:pointer; margin-top:10px;}
+/* Calendar */
+.calendar-table{ border-collapse:collapse; width:100%; margin-top:10px; }
+.calendar-table th, .calendar-table td{ border:1px solid var(--border); padding:6px; text-align:center; font-size:12px; }
+.calendar-table th{ background:var(--sidebar); color:#fff; }
+.month-nav{ display:flex; justify-content:space-between; margin-bottom:10px; }
+</style>
+</head>
+<body>
+
+<button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+
+<div id="sidebar" class="sidebar">
+  <div onclick="openSection('dash')">🏠</div>
+  <div onclick="openSection('add')">➕</div>
+  <div onclick="openSection('history')">📋</div>
+  <div onclick="openSection('calendar')">📅</div>
+  <div onclick="openSection('chart')">📊</div>
+  <div onclick="openSection('settings')">⚙️</div>
+</div>
+
+<div id="overlay" class="overlay" onclick="toggleSidebar()"></div>
+
+<div class="content">
+
+<!-- Dashboard -->
+<div id="dash" class="section active">
+<h2>Dashboard – Funded Account</h2>
+<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:16px; margin-top:20px;">
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; text-align:center;"><strong>رأس المال الثابت</strong><div id="initialCapital">10000</div></div>
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; text-align:center;"><strong>رأس المال الحالي</strong><div id="currentBalance">10000</div></div>
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; text-align:center;"><strong>DD المتبقي</strong><div id="dailyDrawdown">1000</div></div>
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; text-align:center;"><strong>MD المتبقي</strong><div id="maxDrawdown">2000</div></div>
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; text-align:center;"><strong>Target المتبقي</strong><div id="target">5000</div></div>
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; text-align:center;"><strong>Payout</strong><div id="payout">0</div></div>
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; text-align:center;"><strong>أكبر ربح</strong><div id="largestWin">0</div></div>
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; text-align:center;"><strong>أكبر خسارة</strong><div id="largestLoss">0</div></div>
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; text-align:center;"><strong>أكثر استراتيجية</strong><div id="mostStrategy">—</div></div>
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; text-align:center;"><strong>أكثر جلسة تداول</strong><div id="mostSession">—</div></div>
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; text-align:center;"><strong>نسبة الحساب</strong><div id="accountPercent">0%</div></div>
+</div>
+</div>
+
+<!-- Add Trade -->
+<div id="add" class="section">
+<h2>Add Trade</h2>
+<div class="form-group"><label>الأصل / الزوج</label><input type="text" id="asset" placeholder="EURUSD"></div>
+<div class="form-group"><label>نوع الصفقة</label><select id="type"><option>Buy</option><option>Sell</option></select></div>
+<div class="form-group"><label>TP / SL / BE</label><select id="tpSlBe"><option>TP</option><option>SL</option><option>BE</option></select></div>
+<div class="form-group"><label>P/L</label><input type="number" id="pl"></div>
+<div class="form-group"><label>الاستراتيجية</label><input type="text" id="strategy"></div>
+<div class="form-group"><label>الجلسة</label><input type="text" id="session"></div>
+<div class="form-group"><label>مدة الصفقة</label><input type="text" id="duration"></div>
+<div class="form-group"><label>الحالة النفسية</label><select id="mood"><option>هادي</option><option>متوتر</option><option>مركز</option><option>مرتاح</option></select></div>
+<div class="form-group"><label>ملاحظات</label><input type="text" id="notes"></div>
+<div class="form-group"><label>التاريخ</label><input type="date" id="tradeDate"></div>
+<button class="save" onclick="addTrade()">حفظ الصفقة</button>
+</div>
+
+<!-- History / Trade Log -->
+<div id="history" class="section">
+<h2>Trade Log</h2>
+<div id="tradeLogWrapper">
+<table id="tradeLog">
+<thead>
+<tr>
+<th>الأصل</th><th>نوع</th><th>TP/SL/BE</th><th>P/L</th><th>استراتيجية</th><th>جلسة</th><th>مدة</th><th>الحالة النفسية</th><th>ملاحظات</th><th>التاريخ</th><th>حذف</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+<button class="export" onclick="exportExcel()">تصدير Excel</button>
+</div>
+
+<!-- Calendar -->
+<div id="calendar" class="section">
+<h2>Calendar</h2>
+<div class="month-nav">
+<button onclick="prevMonth()">◀</button>
+<div id="monthLabel">—</div>
+<button onclick="nextMonth()">▶</button>
+</div>
+<table class="calendar-table" id="calendarTable">
+<thead><tr><th>الأحد</th><th>الاثنين</th><th>الثلاثاء</th><th>الأربعاء</th><th>الخميس</th><th>الجمعة</th><th>السبت</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+
+<!-- Chart -->
+<div id="chart" class="section">
+<h2>Chart</h2>
+<canvas id="balanceChart" height="300"></canvas>
+</div>
+
+<!-- Settings -->
+<div id="settings" class="section">
+<h2>Settings</h2>
+<div class="form-group"><label>رأس المال</label><input type="number" id="setCapital" value="10000"></div>
+<div class="form-group"><label>DD</label><input type="number" id="setDD" value="1000"></div>
+<div class="form-group"><label>MD</label><input type="number" id="setMD" value="2000"></div>
+<div class="form-group"><label>Target</label><input type="number" id="setTarget" value="5000"></div>
+<div class="form-group"><label>Payout</label><input type="number" id="setPayout" value="0"></div>
+<button class="save" onclick="updateSettings()">تحديث الإعدادات</button>
+</div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const sidebar=document.getElementById('sidebar');
+const overlay=document.getElementById('overlay');
+const sections=document.querySelectorAll('.section');
+const tradeLogBody=document.querySelector('#tradeLog tbody');
+let chart;
+
+function toggleSidebar(){sidebar.classList.toggle('open'); overlay.classList.toggle('active');}
+function openSection(id){sections.forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); toggleSidebar();}
+
+// Add Trade
+function addTrade(){
+  const asset=document.getElementById('asset').value;
+  const type=document.getElementById('type').value;
+  const tpSlBe=document.getElementById('tpSlBe').value;
+  const pl=parseFloat(document.getElementById('pl').value)||0;
+  const strategy=document.getElementById('strategy').value;
+  const session=document.getElementById('session').value;
+  const duration=document.getElementById('duration').value;
+  const mood=document.getElementById('mood').value;
+  const notes=document.getElementById('notes').value;
+  const date=document.getElementById('tradeDate').value;
+
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td>${asset}</td><td>${type}</td><td>${tpSlBe}</td><td>${pl}</td>
+  <td>${strategy}</td><td>${session}</td><td>${duration}</td><td>${mood}</td><td>${notes}</td><td>${date}</td>
+  <td><button class="delete" onclick="deleteTrade(this)">حذف</button></td>`;
+  tradeLogBody.appendChild(tr);
+
+  // Reset form
+  document.querySelectorAll('#add input').forEach(i=>i.value='');
+  document.getElementById('type').value='Buy';
+  document.getElementById('tpSlBe').value='TP';
+  document.getElementById('mood').value='هادي';
+  updateDashboard();
+  updateChart();
+  updateCalendar();
+}
+
+function deleteTrade(btn){btn.parentElement.parentElement.remove(); updateDashboard(); updateChart(); updateCalendar();}
+
+// Export CSV
+function exportExcel(){
+  let csv=[]; const rows=document.querySelectorAll('#tradeLog tr');
+  rows.forEach(r=>{const cols=r.querySelectorAll('th, td'); const rowData=[]; cols.forEach(c=>rowData.push(c.innerText.replace(/,/g,''))); csv.push(rowData.join(','));});
+  const csvStr=csv.join('\n'); const blob=new Blob([csvStr],{type:'text/csv'}); const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download='TradeLog.csv'; a.click(); URL.revokeObjectURL(url);
+}
+
+// Update Settings & Dashboard
+function updateSettings(){
+  document.getElementById('initialCapital').innerText=document.getElementById('setCapital').value;
+  document.getElementById('dailyDrawdown').innerText=document.getElementById('setDD').value;
+  document.getElementById('maxDrawdown').innerText=document.getElementById('setMD').value;
+  document.getElementById('target').innerText=document.getElementById('setTarget').value;
+  document.getElementById('payout').innerText=document.getElementById('setPayout').value;
+  updateDashboard();
+  updateChart();
+  updateCalendar();
+}
+
+function updateDashboard(){
+  let totalPL=0;
+  document.querySelectorAll('#tradeLog tbody tr').forEach(tr=>{ totalPL+=parseFloat(tr.children[3].innerText)||0; });
+  const capital=parseFloat(document.getElementById('setCapital').value);
+  const payout=parseFloat(document.getElementById('setPayout').value);
+  document.getElementById('currentBalance').innerText=(capital+totalPL-payout).toFixed(2);
+  const pls=Array.from(document.querySelectorAll('#tradeLog tbody tr')).map(r=>parseFloat(r.children[3].innerText)||0);
+  document.getElementById('largestWin').innerText=Math.max(...pls,0);
+  document.getElementById('largestLoss').innerText=Math.min(...pls,0);
+  document.getElementById('accountPercent').innerText=((capital+totalPL-payout)/capital*100).toFixed(2)+'%';
+}
+
+// Chart
+function updateChart(){
+  const ctx=document.getElementById('balanceChart').getContext('2d');
+  const rows=document.querySelectorAll('#tradeLog tbody tr');
+  let labels=[], data=[];
+  const capital=parseFloat(document.getElementById('setCapital').value);
+  let cumulative=capital;
+  rows.forEach(r=>{
+    const date=r.children[9].innerText || '—';
+    labels.push(date);
+    cumulative+=parseFloat(r.children[3].innerText)||0;
+    data.push(cumulative);
+  });
+  if(chart) chart.destroy();
+  chart=new Chart(ctx,{
+    type:'line',
+    data:{ labels, datasets:[{ label:'رصيد الحساب', data, borderColor:'#3b82f6', fill:false, tension:0.2 }] },
+    options:{ responsive:true, plugins:{legend:{display:true}} }
+  });
+}
+
+// Calendar
+let currentMonth=new Date().getMonth();
+let currentYear=new Date().getFullYear();
+function updateCalendar(){
+  const tbody=document.querySelector('#calendarTable tbody');
+  tbody.innerHTML='';
+  const firstDay=new Date(currentYear,currentMonth,1).getDay();
+  const lastDate=new Date(currentYear,currentMonth+1,0).getDate();
+  const monthLabel=document.getElementById('monthLabel');
+  monthLabel.innerText=`${currentYear} - ${currentMonth+1}`;
+  let row=document.createElement('tr'); for(let i=0;i<firstDay;i++){ let td=document.createElement('td'); row.appendChild(td);}
+  for(let d=1; d<=lastDate; d++){
+    if(row.children.length===7){ tbody.appendChild(row); row=document.createElement('tr'); }
+    let td=document.createElement('td'); 
+    let trades=Array.from(document.querySelectorAll('#tradeLog tbody tr')).filter(r=>new Date(r.children[9].innerText).getDate()===d && new Date(r.children[9].innerText).getMonth()===currentMonth && new Date(r.children[9].innerText).getFullYear()===currentYear);
+    let sumPL=trades.reduce((acc,r)=>acc+(parseFloat(r.children[3].innerText)||0),0);
+    td.innerText=sumPL;
+    row.appendChild(td);
+  }
+  while(row.children.length<7){ let td=document.createElement('td'); row.appendChild(td);}
+  tbody.appendChild(row);
+}
+function prevMonth(){ currentMonth--; if(currentMonth<0){currentMonth=11; currentYear--;} updateCalendar(); }
+function nextMonth(){ currentMonth++; if(currentMonth>11){currentMonth=0; currentYear++;} updateCalendar(); }
+
+updateDashboard(); updateChart(); updateCalendar();
+</script>
+
+</body>
+</html>
